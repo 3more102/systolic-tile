@@ -3,10 +3,10 @@
 //
 // The top-level test proves the array multiplies and accumulates correctly, but
 // it only ever uses one (mult, shift, relu) triple per run. This test streams
-// 320 vectors back to back, each with its OWN config, which does double duty:
+// vectors back to back, each with its own config, which does double duty:
 //
 //   1. It covers the arithmetic corners -- round-half-up on negative values,
-//      both saturation limits, relu, shift==0, and the widest multiply.
+//      both saturation limits, ReLU, all 64 shifts, and the widest multiply.
 //   2. Because the config changes every cycle, it proves the config pipeline
 //      inside requant is staged correctly. A design that used the raw `shift`
 //      input at stage 2 instead of the twice-registered copy would pass a
