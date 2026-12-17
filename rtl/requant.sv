@@ -93,7 +93,11 @@ module requant #(
             wire [PW-1:0]        one = {{(PW-1){1'b0}}, 1'b1};
             wire signed [PW-1:0] rnd = (shift1 == 6'd0) ? {PW{1'b0}}
                                                         : $signed(one << (shift1 - 6'd1));
-            wire signed [PW-1:0] shifted  = (prod_q + rnd) >>> shift1;
+            // The biased product magnitude is below 2**(PW-2). For
+            // shifts at least PW the mathematical rounded result is zero,
+            // but a PW-bit rounding term would hit the sign bit or disappear.
+            wire signed [PW-1:0] rounded = (prod_q + rnd) >>> shift1;
+            wire signed [PW-1:0] shifted = (int'(shift1) >= PW) ? '0 : rounded;
             wire signed [PW-1:0] lo_limit = relu1 ? {PW{1'b0}} : MINV;
 
             wire hi_clamp = (shifted > MAXV);

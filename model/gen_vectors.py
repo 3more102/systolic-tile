@@ -199,7 +199,20 @@ def requant_vectors():
         shift = int(rng.integers(0, 32))
         relu = bool(rng.integers(0, 2))
         fuzz.append((acc, bias, mult, shift, relu))
-    return directed + fuzz
+    # Exhaust the six-bit shift field with full-range signed operands.
+    # Cover both output modes, zero multiplication, and bias sums beyond INT32.
+    shift_boundaries = [
+        (acc, bias, mult, shift, relu)
+        for shift in range(64)
+        for acc, bias, mult, relu in (
+            (3, 0, 1, False), (-3, 0, 1, False),
+            (2**31 - 1, 2**31 - 1, 65535, False),
+            (-(2**31), -(2**31), 65535, False),
+            (-(2**31), -(2**31), 65535, True),
+            (2**31 - 1, 8, 0, False),
+        )
+    ]
+    return directed + fuzz + shift_boundaries
 
 
 def emit_requant(outdir: Path) -> None:
@@ -217,7 +230,7 @@ def emit_requant(outdir: Path) -> None:
     write_lines(outdir / "vectors.hex", lines)
     write_lines(outdir / "count.hex", [f"{len(lines):04x}"])
     print(f"  requant {len(lines)} vectors "
-          f"({len(requant_vectors()) - 300} directed + 300 fuzz)")
+          f"({len(lines) - 300} directed + 300 fuzz)")
 
 
 # ---------------------------------------------------------------------------
