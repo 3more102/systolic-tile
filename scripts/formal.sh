@@ -56,7 +56,7 @@ FIFO_DEPTH=${FV_FIFO_DEPTH:-8}
 # for the design to grow a few cycles slower before the covers start failing.
 DEPTH=${FV_DEPTH:-32}
 
-THRESH=$((FIFO_DEPTH - 2))
+THRESH=$((FIFO_DEPTH > 2 ? FIFO_DEPTH - 2 : 1))
 
 MODULES="mac_pe skew_buffer pe_array accum_bank requant out_fifo tile_ctrl systolic_tile"
 

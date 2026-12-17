@@ -183,7 +183,7 @@ diagonal wavefront must stay aligned. Instead the output FIFO's occupancy drives
 a single **array-wide clock enable**:
 
 ```
-stall = (fifo_count >= DEPTH-2)
+stall = (fifo_count >= max(1, DEPTH-2))
 en    = ~stall
 ```
 
@@ -265,7 +265,7 @@ Zynq the same attribute is free; on this one it is the whole device.
 | `COLS` | 8 | array width = N output channels |
 | `ACC_W` | 32 | accumulator width |
 | `MAX_M` | 256 | accumulator depth = largest M per run |
-| `FIFO_DEPTH` | 8 | output FIFO depth |
+| `FIFO_DEPTH` | 8 | output FIFO depth (minimum 1) |
 
 The RTL is parameterised, but the vector generator currently emits 8-wide
 weights, so only 8×8 is covered by the test suite. See

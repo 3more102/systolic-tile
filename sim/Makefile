@@ -4,6 +4,7 @@
 #   make            build vectors and run every test
 #   make tile       top-level matmul tests, all cases x all backpressure modes,
 #                   across four array geometries including a non-square one
+#   make fifo-depths  check small and non-power-of-two FIFO depths
 #   make requant    output-stage arithmetic tests
 #   make skew       skew/deskew delay tests
 #   make selftest   simulate the design that goes on the FPGA
@@ -56,9 +57,9 @@ GEOM ?= 8x8
 
 STAMP := vectors/cases.txt
 
-.PHONY: all vectors tile requant skew selftest waves clean
+.PHONY: all vectors tile fifo-depths requant skew selftest waves clean
 
-all: skew requant tile selftest
+all: skew requant tile fifo-depths selftest
 	@echo ""
 	@echo "  all simulations passed"
 
@@ -102,6 +103,16 @@ tile: $(TILE_BINS) $(STAMP)
 	            +case=../vectors/$$c +bp=$$b) || exit 1; \
 	    done; \
 	done
+
+fifo-depths: $(foreach d,1 2 3 5 8,$(WORK)/fifo_depth_$(d).vvp) $(STAMP)
+	@set -e; for d in 1 2 3 5 8; do \
+	    echo "FIFO depth $$d"; \
+	    (cd $(WORK) && $(CHECK) $(VVP) fifo_depth_$$d.vvp +case=../vectors/multi +bp=2); \
+	done
+
+$(WORK)/fifo_depth_%.vvp: $(RTL_SRCS) $(TB)/tb_systolic_tile.sv timescale.v | $(WORK)
+	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_systolic_tile -DTB_FIFO_DEPTH=$* \
+	    timescale.v $(RTL_SRCS) $(TB)/tb_systolic_tile.sv
 
 # % is the geometry, e.g. "4x8" -> -DTB_ROWS=4 -DTB_COLS=8.
 $(WORK)/tile_%.vvp: $(RTL_SRCS) $(TB)/tb_systolic_tile.sv timescale.v | $(WORK)

@@ -23,6 +23,10 @@
 `timescale 1ns / 1ps
 `default_nettype none
 
+`ifndef TB_FIFO_DEPTH
+  `define TB_FIFO_DEPTH 8
+`endif
+
 // Array geometry is a compile-time define rather than a parameter override: the
 // DUT's port widths are fixed at elaboration, so covering several geometries
 // means one binary per geometry either way, and `-D` behaves identically across
@@ -97,7 +101,7 @@ module tb_systolic_tile;
         .COLS       (COLS),
         .ACC_W      (ACC_W),
         .MAX_M      (`TB_MAX_M),
-        .FIFO_DEPTH (8)
+        .FIFO_DEPTH (`TB_FIFO_DEPTH)
     ) dut (
         .clk        (clk),
         .rst_n      (rst_n),
