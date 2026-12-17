@@ -31,7 +31,9 @@ module out_fifo #(
     input  wire          rd_ready
 );
 
-    localparam int AW = $clog2(DEPTH);
+    localparam int AW = (DEPTH <= 2) ? 1 : $clog2(DEPTH);
+    localparam int STALL_COUNT = (DEPTH <= 2) ? 1 : DEPTH - 2;
+    localparam logic [AW-1:0] LAST_PTR = AW'(DEPTH - 1);
 
     logic [W-1:0]  mem [0:DEPTH-1];
     logic [AW-1:0] wptr, rptr;
@@ -48,9 +50,9 @@ module out_fifo #(
         end else begin
             if (do_wr) begin
                 mem[wptr] <= wr_data;
-                wptr      <= wptr + 1'b1;
+                wptr      <= (wptr == LAST_PTR) ? '0 : wptr + 1'b1;
             end
-            if (do_rd) rptr <= rptr + 1'b1;
+            if (do_rd) rptr <= (rptr == LAST_PTR) ? '0 : rptr + 1'b1;
 
             case ({do_wr, do_rd})
                 2'b10:   count <= count + 1'b1;
@@ -62,7 +64,7 @@ module out_fifo #(
 
     assign rd_valid = (count != '0);
     assign rd_data  = mem[rptr];
-    assign stall    = (count >= (DEPTH - 2));
+    assign stall    = (count >= STALL_COUNT);
 
 `ifdef FORMAL
     // Proven at the tile top by scripts/formal.sh, never standalone: both
@@ -84,7 +86,9 @@ module out_fifo #(
         // wrong entry while still counting correctly, so every beat arrives, in
         // order, carrying the wrong data. Nothing that counts beats sees it.
         assert (count <= DEPTH);
-        assert ((wptr - rptr) == count[AW-1:0]);
+        assert (wptr < DEPTH && rptr < DEPTH);
+        assert ((int'(wptr) + ((wptr < rptr) ? DEPTH : 0) - int'(rptr))
+                == ((count == DEPTH) ? 0 : int'(count)));
     end
 `endif
 
