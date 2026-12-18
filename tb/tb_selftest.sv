@@ -47,7 +47,7 @@ module tb_selftest;
     int errors, guard, beat, lane;
     logic [7:0] want;
 
-    task automatic run_selftest(input logic use_bp);
+    task automatic run_selftest(input logic use_bp, input logic expect_pass);
         begin
             bp_en = use_bp;
             @(negedge clk);
@@ -73,13 +73,13 @@ module tb_selftest;
             if (busy) begin
                 $display("  FAIL: self-test hung (bp_en=%0d)", use_bp);
                 errors = errors + 1;
-            end else if (!done || !pass || fail) begin
+            end else if ({done, pass, fail} !== {1'b1, expect_pass, !expect_pass}) begin
                 $display("  FAIL: bp_en=%0d -> done=%b pass=%b fail=%b",
                          use_bp, done, pass, fail);
                 errors = errors + 1;
             end else begin
-                $display("    bp_en=%0d : pass asserted after %0d cycles",
-                         use_bp, guard);
+                $display("    bp_en=%0d : expected verdict %b after %0d cycles",
+                         use_bp, expect_pass, guard);
             end
         end
     endtask
@@ -118,10 +118,19 @@ module tb_selftest;
         rst_n = 1'b1;
         repeat (2) @(negedge clk);
 
-        run_selftest(1'b0);
+        run_selftest(1'b0, 1'b1);
         check_probe();
-        run_selftest(1'b1);
+        run_selftest(1'b1, 1'b1);
         check_probe();
+
+        // A wrong known reference and an uninitialized reference must
+        // both fail; an X cannot be taken as evidence of a correct result.
+        dut.y_rom[0] = ~y_ref[0];
+        run_selftest(1'b0, 1'b0);
+        dut.y_rom[0] = 'x;
+        run_selftest(1'b1, 1'b0);
+        dut.y_rom[0] = y_ref[0];
+        run_selftest(1'b1, 1'b1);
 
         if (errors == 0) $display("    RESULT: PASS");
         else             $display("    RESULT: FAIL (%0d errors)", errors);

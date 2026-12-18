@@ -193,7 +193,13 @@ module tile_selftest (
             ycnt     <= '0;
             mismatch <= 1'b0;
         end else if (y_valid && y_ready) begin
-            if (y_data != y_rom[ycnt[YAW-1:0]]) mismatch <= 1'b1;
+            // Count a beat as a match only when equality is known true.
+            // This also flags unknown or missing reference data in simulation.
+            if (y_data == y_rom[ycnt[YAW-1:0]]) begin
+                // Keep any earlier failure sticky.
+            end else begin
+                mismatch <= 1'b1;
+            end
             ycnt <= ycnt + 1'b1;
         end
     end
