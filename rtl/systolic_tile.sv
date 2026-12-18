@@ -45,7 +45,7 @@ module systolic_tile #(
     input  wire                     start,
     input  wire                     first_pass,
     input  wire                     last_pass,
-    input  wire  [15:0]             cfg_m_len,   // output rows this pass, >= 1
+    input  wire  [15:0]             cfg_m_len,   // output rows this pass, 1..MAX_M
     input  wire  [15:0]             cfg_mult,    // requant multiplier (unsigned)
     input  wire  [5:0]              cfg_shift,   // requant right shift
     input  wire                     cfg_relu,
@@ -85,6 +85,11 @@ module systolic_tile #(
     // -------------------------------------------------------------------------
     wire w_shift, w_commit, a_beat, acc_clr, acc_first, acc_last;
 
+    // A zero row count underflows m_len-1 in tile_ctrl. An oversized
+    // pass would address past the available accumulator rows.
+    wire start_in_range = start && (cfg_m_len != 16'd0) &&
+                          (int'(cfg_m_len) <= MAX_M);
+
     tile_ctrl #(
         .ROWS (ROWS),
         .COLS (COLS)
@@ -92,7 +97,7 @@ module systolic_tile #(
         .clk           (clk),
         .rst_n         (rst_n),
         .en            (en),
-        .start         (start),
+        .start         (start_in_range),
         .first_pass_in (first_pass),
         .last_pass_in  (last_pass),
         .m_len         (cfg_m_len),
