@@ -231,6 +231,21 @@ module tb_systolic_tile;
         end
     endtask
 
+    task automatic reject_length(input logic [15:0] rejected_length);
+        @(negedge clk);
+        cfg_m_len = rejected_length;
+        start = 1'b1;
+        @(negedge clk);
+        start = 1'b0;
+        // A rejected command must neither consume inputs nor create a
+        // completion. Then the ordinary case below can run without reset.
+        repeat (3) begin
+            if ({busy, done, w_ready, a_ready, y_valid} !== 5'b00000)
+                $fatal(1, "invalid M=%0d started a tile pass", rejected_length);
+            @(negedge clk);
+        end
+    endtask
+
     task automatic drive_pass(input int pass_num);
         int j;
         begin
@@ -316,6 +331,11 @@ module tb_systolic_tile;
         repeat (5) @(negedge clk);
         rst_n = 1'b1;
         repeat (2) @(negedge clk);
+
+        reject_length(16'd0);
+        if (`TB_MAX_M < 65535) reject_length(16'(`TB_MAX_M + 1));
+        if (`TB_MAX_M < 32768) reject_length(16'h8000);
+        cfg_m_len = 16'(M);
 
         if (errors == 0) begin
             for (p = 0; p < PASSES; p = p + 1) drive_pass(p);

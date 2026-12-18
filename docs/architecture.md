@@ -154,6 +154,10 @@ stage-1 read never touch the same address, so no bypass network is needed.
 `MAX_M` sets the accumulator depth and therefore the largest `M` a single run
 may stream.
 
+A START in idle with `cfg_m_len` outside `1..MAX_M` does not start a pass.
+It does not assert busy or done or consume weights/activations. The caller
+may correct the length and retry without resetting the tile.
+
 ---
 
 ## Requantisation
