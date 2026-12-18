@@ -10,7 +10,7 @@
 //   first_pass=1 -> overwrite the stored value (no stale data to clear)
 //   last_pass=1  -> also emit the result on out_valid
 //
-// Beat addresses are a plain counter reset by `clr` at the start of each pass,
+// Beat addresses are a plain counter reset by `clr` at the start of each pass (which may include beat zero),
 // so pass p beat m always lands on the same address as pass p-1 beat m.
 //
 // Two pipeline stages: stage 1 issues the RAM read, stage 2 adds and writes
@@ -45,6 +45,7 @@ module accum_bank #(
 
     logic [LANES*ACC_W-1:0] mem [0:DEPTH-1];
     logic [AW-1:0]          addr;
+    wire [AW-1:0] beat_addr = clr ? '0 : addr;
 
     // ---- stage 1: capture the beat, issue the RAM read -----------------------
     logic [AW-1:0]          addr_s1;
@@ -61,10 +62,10 @@ module accum_bank #(
             first_s1 <= 1'b0;
             last_s1  <= 1'b0;
         end else if (en) begin
-            if (clr)             addr <= '0;
-            else if (in_valid)   addr <= addr + 1'b1;
+            if (in_valid) addr <= beat_addr + 1'b1;
+            else if (clr) addr <= '0;
 
-            addr_s1  <= addr;
+            addr_s1  <= beat_addr;
             data_s1  <= in_data;
             v_s1     <= in_valid;
             first_s1 <= first_pass;
@@ -73,7 +74,7 @@ module accum_bank #(
     end
 
     always_ff @(posedge clk) begin
-        if (en) q_s1 <= mem[addr];
+        if (en) q_s1 <= mem[beat_addr];
     end
 
     // ---- stage 2: accumulate lane-wise, write back, release on the last pass -

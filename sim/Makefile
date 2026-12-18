@@ -56,9 +56,9 @@ GEOM ?= 8x8
 
 STAMP := vectors/cases.txt
 
-.PHONY: all vectors tile requant skew selftest waves clean
+.PHONY: all vectors tile requant skew accum-clear-valid selftest waves clean
 
-all: skew requant tile selftest
+all: skew requant tile selftest accum-clear-valid
 	@echo ""
 	@echo "  all simulations passed"
 
@@ -84,6 +84,12 @@ skew: $(WORK)/skew.vvp
 $(WORK)/skew.vvp: $(RTL)/skew_buffer.sv $(TB)/tb_skew_buffer.sv timescale.v | $(WORK)
 	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_skew_buffer timescale.v \
 	    $(RTL)/skew_buffer.sv $(TB)/tb_skew_buffer.sv
+
+accum-clear-valid: $(WORK)/accum-clear-valid.vvp
+	@cd $(WORK) && $(CHECK) $(VVP) accum-clear-valid.vvp
+
+$(WORK)/accum-clear-valid.vvp: $(RTL)/accum_bank.sv $(TB)/tb_accum_clear_valid.sv | $(WORK)
+	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_accum_clear_valid $^
 
 # ---------------------------------------------------------------- requant ----
 requant: $(WORK)/requant.vvp $(STAMP)
