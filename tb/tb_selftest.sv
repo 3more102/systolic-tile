@@ -99,6 +99,15 @@ module tb_selftest;
                     end
                 end
             end
+            for (int unused = ST_Y_DEPTH * ST_COLS; unused < 256; unused++) begin
+                probe_idx = unused[7:0];
+                #1;
+                if (probe_data !== 8'h00) begin
+                    errors = errors + 1;
+                    if (errors <= 10)
+                        $display("  FAIL out-of-range probe %0d aliased to %02h", unused, probe_data);
+                end
+            end
         end
     endtask
 
