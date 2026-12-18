@@ -203,7 +203,10 @@ module tile_selftest (
     end
 
     wire [ST_COLS*8-1:0] cap_beat = y_cap[probe_idx[LAW +: YAW]];
-    assign probe_data = cap_beat[probe_idx[LAW-1:0]*8 +: 8];
+    // The board exposes eight probe index bits, more than this ROM has bytes.
+    // Reject unused indices instead of dropping their high bits and aliasing.
+    assign probe_data = (probe_idx < ST_Y_DEPTH * ST_COLS) ?
+                        cap_beat[probe_idx[LAW-1:0]*8 +: 8] : 8'h00;
 
     // -------------------------------------------------------------------------
     // Optional hardware backpressure
