@@ -12,6 +12,7 @@
 //   weights      ROWS beats per pass, COLS bytes each, array row ROWS-1 FIRST
 //   activations  cfg_m_len beats per pass, ROWS bytes each, row-major in M
 //   results      cfg_m_len beats, COLS bytes each, released on the LAST pass
+// Configuration is sampled with start when idle and held for the entire pass.
 //
 // Per-run sequence (host side):
 //   for p in 0..PASSES-1:
@@ -85,6 +86,30 @@ module systolic_tile #(
     // -------------------------------------------------------------------------
     wire w_shift, w_commit, a_beat, acc_clr, acc_first, acc_last;
 
+    // Sample settings on the same edge the sequencer accepts start. In
+    // particular, FIFO stalls can delay requantization after all inputs have
+    // been sent, so acceptance of the final input cannot release the config.
+    logic [15:0] pass_m_len, pass_mult;
+    logic [5:0] pass_shift;
+    logic pass_relu;
+    logic [COLS*ACC_W-1:0] pass_bias;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            pass_m_len <= '0;
+            pass_mult  <= '0;
+            pass_shift <= '0;
+            pass_relu  <= 1'b0;
+            pass_bias  <= '0;
+        end else if (start && !busy) begin
+            pass_m_len <= cfg_m_len;
+            pass_mult  <= cfg_mult;
+            pass_shift <= cfg_shift;
+            pass_relu  <= cfg_relu;
+            pass_bias  <= cfg_bias;
+        end
+    end
+
     tile_ctrl #(
         .ROWS (ROWS),
         .COLS (COLS)
@@ -95,7 +120,7 @@ module systolic_tile #(
         .start         (start),
         .first_pass_in (first_pass),
         .last_pass_in  (last_pass),
-        .m_len         (cfg_m_len),
+        .m_len         (pass_m_len),
         .w_valid       (w_valid),
         .w_ready       (w_ready),
         .w_shift       (w_shift),
@@ -228,10 +253,10 @@ module systolic_tile #(
         .en        (en),
         .in_valid  (acc_valid),
         .acc_in    (acc_data),
-        .bias      (cfg_bias),
-        .mult      (cfg_mult),
-        .shift     (cfg_shift),
-        .relu      (cfg_relu),
+        .bias      (pass_bias),
+        .mult      (pass_mult),
+        .shift     (pass_shift),
+        .relu      (pass_relu),
         .out_valid (rq_valid),
         .y_out     (rq_data),
         .sat_hit   (rq_sat)
@@ -245,7 +270,7 @@ module systolic_tile #(
     // ever changes.
     // -------------------------------------------------------------------------
     logic [15:0] ycnt;
-    wire         rq_last = (ycnt == cfg_m_len - 16'd1);
+    wire         rq_last = (ycnt == pass_m_len - 16'd1);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n)                   ycnt <= 16'd0;

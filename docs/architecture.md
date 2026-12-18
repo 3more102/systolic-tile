@@ -32,6 +32,14 @@ flowchart LR
 
 ---
 
+## Pass configuration
+
+Set `cfg_m_len`, `cfg_mult`, `cfg_shift`, `cfg_relu` and `cfg_bias`
+before asserting `start` while `busy` is low. The tile captures these
+settings with the pass flags. Changes to the input settings while the pass
+is busy do not alter that pass, including results delayed by backpressure.
+Keep `cfg_m_len` consistent across all passes of a single matmul.
+
 ## Why weight-stationary
 
 Three dataflows are possible in a systolic array, named for whichever operand

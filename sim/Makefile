@@ -5,6 +5,7 @@
 #   make tile       top-level matmul tests, all cases x all backpressure modes,
 #                   across four array geometries including a non-square one
 #   make requant    output-stage arithmetic tests
+#   make pass-config  latch settings on start and preserve queued output
 #   make skew       skew/deskew delay tests
 #   make selftest   simulate the design that goes on the FPGA
 #   make waves      run one case with VCD output and open GTKWave
@@ -56,9 +57,9 @@ GEOM ?= 8x8
 
 STAMP := vectors/cases.txt
 
-.PHONY: all vectors tile requant skew selftest waves clean
+.PHONY: all vectors tile requant skew selftest pass-config waves clean
 
-all: skew requant tile selftest
+all: skew requant tile selftest pass-config
 	@echo ""
 	@echo "  all simulations passed"
 
@@ -92,6 +93,15 @@ requant: $(WORK)/requant.vvp $(STAMP)
 $(WORK)/requant.vvp: $(RTL)/requant.sv $(TB)/tb_requant.sv timescale.v | $(WORK)
 	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_requant timescale.v \
 	    $(RTL)/requant.sv $(TB)/tb_requant.sv
+
+# ------------------------------------------------------------ pass config ----
+pass-config: $(WORK)/pass_config.vvp
+	@cd $(WORK) && $(CHECK) $(VVP) pass_config.vvp
+	@cd $(WORK) && $(CHECK) $(VVP) pass_config.vvp +stable_len
+
+$(WORK)/pass_config.vvp: $(RTL_SRCS) $(TB)/tb_pass_config.sv timescale.v | $(WORK)
+	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_pass_config timescale.v \
+	    $(RTL_SRCS) $(TB)/tb_pass_config.sv
 
 # ------------------------------------------------------------------- tile ----
 tile: $(TILE_BINS) $(STAMP)
