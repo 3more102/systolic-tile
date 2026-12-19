@@ -5,6 +5,7 @@
 #   make tile       top-level matmul tests, all cases x all backpressure modes,
 #                   across four array geometries including a non-square one
 #   make requant    output-stage arithmetic tests
+#   make check-verdict  test the simulator exit/verdict wrapper
 #   make skew       skew/deskew delay tests
 #   make selftest   simulate the design that goes on the FPGA
 #   make waves      run one case with VCD output and open GTKWave
@@ -56,11 +57,14 @@ GEOM ?= 8x8
 
 STAMP := vectors/cases.txt
 
-.PHONY: all vectors tile requant skew selftest waves clean
+.PHONY: all check-verdict vectors tile requant skew selftest waves clean
 
-all: skew requant tile selftest
+all: check-verdict skew requant tile selftest
 	@echo ""
 	@echo "  all simulations passed"
+
+check-verdict:
+	@bash $(ROOT)/scripts/test_run_check.sh
 
 # ---------------------------------------------------------------- vectors ----
 vectors: $(STAMP)
