@@ -45,18 +45,26 @@ VIVADO_RE = re.compile(
     r"IOSTANDARD\s+(\S+)\s*\}\s*\[\s*get_ports\s*\{\s*(\S+)\s*\}\s*\]"
 )
 
+# The vendor references intentionally include unused I/O and aliases. The
+# required sets instead describe the ports of the two shipped RTL wrappers.
+def bus(name: str, width: int) -> set[str]:
+    return {f"{name}[{bit}]" for bit in range(width)}
+
+
 BOARDS = {
     "de10": {
         "name": "DE10-Standard",
         "ref": ROOT / "syn" / "quartus" / "de10_standard_pins.ref",
         "src": ROOT / "syn" / "quartus" / "build_de10.tcl",
         "flow": "quartus",
+        "required": {"CLOCK_50"} | bus("KEY", 3) | bus("SW", 8) | bus("LEDR", 10),
     },
     "zybo": {
         "name": "Zybo Z7-10",
         "ref": ROOT / "syn" / "vivado" / "zybo_z7_10_pins.ref",
         "src": ROOT / "syn" / "vivado" / "zybo_z7_10.xdc",
         "flow": "vivado",
+        "required": {"sysclk", "sw0", "led6_g"} | bus("btn", 2) | bus("led", 4),
     },
 }
 
@@ -106,6 +114,9 @@ def check_board(key: str) -> int:
               f"{board['src'].relative_to(ROOT)}")
         return 1
 
+    for signal in sorted(board["required"] - assigned.keys()):
+        errors.append(f"  {signal}: missing required assignment")
+
     for signal, (pin, std) in sorted(assigned.items()):
         want = reference.get(signal)
         if want is None:
@@ -122,7 +133,7 @@ def check_board(key: str) -> int:
             errors.append(f"  {signal:<12} {pin:<10} IOSTANDARD {std} -- "
                           f"board wants {want_std}")
 
-    # Two signals on one physical pin fits every per-signal check individually
+    # Two signals on one physical pin fit every per-signal check individually
     # and still cannot be routed.
     by_pin = {}
     for signal, (pin, _) in assigned.items():
