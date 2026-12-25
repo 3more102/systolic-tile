@@ -29,6 +29,22 @@ model/golden.py
 
 ## What each testbench pins down
 
+### `tb_mac_pe` — isolated signed arithmetic and weight protocol
+
+Run `make -C sim mac_pe` (also included in `make -C sim`). The test uses
+an independent 64-bit signed arithmetic reference and checks the result
+after truncation to the 32-bit accumulator. All 65,536 signed 8×8 operand
+pairs are covered with accumulators near both INT32 boundaries. A fixed-seed
+4,096-cycle control sequence additionally checks stalls, valid propagation,
+reset, and shift/commit in the same cycle (commit must see the old shadow
+weight). No internal DUT signals are used.
+
+Local Icarus result: 70,145 checks, 65,536 product pairs, 2,077 stalled
+cycles, 521 simultaneous enabled shifts/commits. Three local negative
+controls (unsigned multiplication, ungated shadow shift, commit of incoming
+rather than previous shadow weight) all failed the new test. No RTL was
+changed.
+
 ### `tb_systolic_tile` — the whole tile
 
 Streams a full matmul case and checks every output beat. Also checks

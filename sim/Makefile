@@ -4,6 +4,7 @@
 #   make            build vectors and run every test
 #   make tile       top-level matmul tests, all cases x all backpressure modes,
 #                   across four array geometries including a non-square one
+#   make mac_pe     isolated signed MAC and shadow-weight protocol tests
 #   make requant    output-stage arithmetic tests
 #   make skew       skew/deskew delay tests
 #   make selftest   simulate the design that goes on the FPGA
@@ -56,9 +57,9 @@ GEOM ?= 8x8
 
 STAMP := vectors/cases.txt
 
-.PHONY: all vectors tile requant skew selftest waves clean
+.PHONY: all vectors tile requant skew mac_pe selftest waves clean
 
-all: skew requant tile selftest
+all: skew mac_pe requant tile selftest
 	@echo ""
 	@echo "  all simulations passed"
 
@@ -84,6 +85,14 @@ skew: $(WORK)/skew.vvp
 $(WORK)/skew.vvp: $(RTL)/skew_buffer.sv $(TB)/tb_skew_buffer.sv timescale.v | $(WORK)
 	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_skew_buffer timescale.v \
 	    $(RTL)/skew_buffer.sv $(TB)/tb_skew_buffer.sv
+
+# ------------------------------------------------------------------ mac_pe ----
+mac_pe: $(WORK)/mac_pe.vvp
+	@cd $(WORK) && $(CHECK) $(VVP) mac_pe.vvp
+
+$(WORK)/mac_pe.vvp: $(RTL)/mac_pe.sv $(TB)/tb_mac_pe.sv timescale.v | $(WORK)
+	$(IVERILOG) $(IVFLAGS) -o $@ -s tb_mac_pe timescale.v \
+	    $(RTL)/mac_pe.sv $(TB)/tb_mac_pe.sv
 
 # ---------------------------------------------------------------- requant ----
 requant: $(WORK)/requant.vvp $(STAMP)
